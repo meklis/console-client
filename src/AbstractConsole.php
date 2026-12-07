@@ -199,16 +199,15 @@ abstract class AbstractConsole
 
     protected function removeNotASCIISymbols($chars)
     {
-        if (!mb_detect_encoding($chars, 'ASCII', true)) {
-            $chars = str_split($chars);
-            foreach ($chars as $num => $char) {
-                if (!mb_detect_encoding($char, 'ASCII', true)) {
-                    unset($chars[$num]);
-                }
-            }
-            return implode('',$chars);
+        if (mb_check_encoding($chars, 'ASCII')) {
+            return $chars;
         }
-        return $chars;
+        $substitute = mb_substitute_character();
+        mb_substitute_character('none');
+        $chars = mb_scrub($chars, 'UTF-8');
+        mb_substitute_character($substitute);
+        // ASCII control chars are kept as before: parsers may rely on ANSI escapes
+        return preg_replace('/(?![\x00-\x7F])\p{C}/u', '', $chars);
     }
 
     /**
@@ -241,11 +240,18 @@ abstract class AbstractConsole
      * Sets the stream timeout.
      *
      * @param float $timeout
-     * @return void
+     * @return $this
      */
     public function setStreamTimeout($timeout)
     {
-        $this->stream_timeout_sec = (int)$timeout;
+        $this->stream_timeout_sec = (float)$timeout;
+        return $this;
+    }
+
+    protected function applyStreamTimeout($stream, $timeout)
+    {
+        $sec = (int)floor($timeout);
+        stream_set_timeout($stream, $sec, (int)round(($timeout - $sec) * 1000000));
     }
 
 
@@ -356,6 +362,23 @@ abstract class AbstractConsole
         }
         return $this;
     }
+
+    /**
+     * Data that arrived right after a prompt match, or null if the device stayed silent
+     *
+     * @return string|null
+     */
+    protected function readAfterPrompt()
+    {
+        $silence = $this->helper->getPromptSilenceTimeout();
+        if (!$silence) {
+            return null;
+        }
+        $c = $this->getc($silence);
+        return ($c === false || $c === '') ? null : $c;
+    }
+
+    abstract protected function getc($timeoutSec = null);
 
     abstract function disconnect();
 

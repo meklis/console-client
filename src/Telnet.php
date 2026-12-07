@@ -89,7 +89,8 @@ class Telnet extends AbstractConsole implements ConsoleInterface
         } elseif ($c != $this->DO && $c != $this->WILL) {
             throw  new \Exception('Error: unknown control character ' . ord($c));
         }
-        fwrite($this->socket, $this->IAC . $this->SB . $this->NAWS . 0 . $wide . 0 . $high . $this->IAC . $this->SE);
+        $size = str_replace($this->IAC, $this->IAC . $this->IAC, pack('nn', $wide, $high));
+        fwrite($this->socket, $this->IAC . $this->SB . $this->NAWS . $size . $this->IAC . $this->SE);
         return $this;
     }
 
@@ -146,7 +147,7 @@ class Telnet extends AbstractConsole implements ConsoleInterface
         if(!$timeoutSec) {
             $timeoutSec = $this->stream_timeout_sec;
         }
-        stream_set_timeout($this->socket, $timeoutSec);
+        $this->applyStreamTimeout($this->socket, $timeoutSec);
         $c = fgetc($this->socket);
         try {
             $this->global_buffer->fwrite($c);
@@ -170,13 +171,15 @@ class Telnet extends AbstractConsole implements ConsoleInterface
         $this->clearBuffer();
         $until_t = time() + $this->timeout;
         $eofDetected = 0;
+        $pending = null;
         do {
             // time's up (loop can be exited at end or through continue!)
             if (time() > $until_t) {
                 throw new \Exception("Couldn't find the requested : '$prompt' within {$this->timeout} seconds");
             }
 
-            $c = $this->getc($timeoutSec);
+            $c = $pending !== null ? $pending : $this->getc($timeoutSec);
+            $pending = null;
             if ($c === false) {
                 if (empty($prompt)) {
                     return $this;
@@ -210,7 +213,7 @@ class Telnet extends AbstractConsole implements ConsoleInterface
             if ($this->helper->getPaginationDetect()) {
                 if (preg_match($this->helper->getPaginationDetect(), $latestBytes)) {
                     $this->buffer = preg_replace($this->helper->getPaginationDetect(), "\n", trim($this->buffer));
-                    if (!fwrite($this->socket, $this->eol) < 0) {
+                    if (fwrite($this->socket, $this->eol) === false) {
                         throw new \Exception("Error writing to socket");
                     }
                     continue;
@@ -219,7 +222,10 @@ class Telnet extends AbstractConsole implements ConsoleInterface
 
             // we've encountered the prompt. Break out of the loop
             if (!empty($prompt) && preg_match("/{$prompt}/m", trim($latestBytes))) {
-                return $this;
+                $pending = $this->readAfterPrompt();
+                if ($pending === null) {
+                    return $this;
+                }
             }
 
         } while ($c != $this->NULL || $c != $this->DC1);
@@ -248,7 +254,7 @@ class Telnet extends AbstractConsole implements ConsoleInterface
         } catch (\Throwable $e) {
         }
 
-        if (!fwrite($this->socket, $buffer) < 0) {
+        if (fwrite($this->socket, $buffer) === false) {
             throw new \Exception("Error writing to socket");
         }
 

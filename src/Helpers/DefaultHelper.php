@@ -21,6 +21,20 @@ class DefaultHelper implements HelperInterface
 
     protected $waitingResponseTimeout = null;
 
+    // prompt match counts only if the device stays silent after it (banners like '#####')
+    protected $promptSilenceTimeout = 0.1;
+
+    public function getPromptSilenceTimeout()
+    {
+        return $this->promptSilenceTimeout;
+    }
+
+    public function setPromptSilenceTimeout($promptSilenceTimeout): DefaultHelper
+    {
+        $this->promptSilenceTimeout = $promptSilenceTimeout;
+        return $this;
+    }
+
     public function getWaitingResponseTimeout()
     {
         return $this->waitingResponseTimeout;
@@ -188,8 +202,10 @@ class DefaultHelper implements HelperInterface
         return $this;
     }
 
-    public function setEol($eol) {
-        $this->eol = "\r\n";
+    public function setEol($eol)
+    {
+        $this->eol = $eol;
+        return $this;
     }
 
     /**

@@ -8,6 +8,7 @@ class SSH extends AbstractConsole
 {
     protected $session = null;
     protected $connection = null;
+    protected $windowSize = null;
 
     public function __construct($timeout = 10, $stream_timeout = 1.0)
     {
@@ -67,7 +68,7 @@ class SSH extends AbstractConsole
 
     function login($username, $password)
     {
-        if ($sizes = $this->helper->getWindowSize()) {
+        if ($sizes = $this->windowSize ?: $this->helper->getWindowSize()) {
             $wide = $sizes[0];
             $high = $sizes[1];
             $sizeType = SSH2_TERM_UNIT_CHARS;
@@ -136,7 +137,7 @@ class SSH extends AbstractConsole
     }
 
     /**
-     * Change terminal window size
+     * Terminal size for the shell opened by login()
      *
      * @param $wide
      * @param $high
@@ -145,18 +146,11 @@ class SSH extends AbstractConsole
      */
     public function setWindowSize($wide = 80, $high = 40)
     {
-        fwrite($this->session, $this->IAC . $this->WILL . $this->NAWS);
-        $c = $this->getc();
-        if ($c != $this->IAC) {
-            throw new \Exception('Error: unknown control character ' . ord($c));
+        // ext-ssh2 cannot resize an already opened shell
+        if ($this->session) {
+            throw new \Exception("Window size must be set before login()");
         }
-        $c = $this->getc();
-        if ($c == $this->DONT || $c == $this->WONT) {
-            throw new \Exception("Error: server refuses to use NAWS");
-        } elseif ($c != $this->DO && $c != $this->WILL) {
-            throw  new \Exception('Error: unknown control character ' . ord($c));
-        }
-        fwrite($this->session, $this->IAC . $this->SB . $this->NAWS . 0 . $wide . 0 . $high . $this->IAC . $this->SE);
+        $this->windowSize = [(int)$wide, (int)$high];
         return $this;
     }
 
@@ -173,11 +167,11 @@ class SSH extends AbstractConsole
             $ts = $this->stream_timeout_sec;
         }
 
-        $until_t = time() + $ts;
-        stream_set_timeout($this->session, $ts);
+        $until_t = microtime(true) + $ts;
+        $this->applyStreamTimeout($this->session, $ts);
         TRY_READ:
         $c = fread($this->session, 1024);
-        if (!$c && time() <= $until_t) {
+        if (!$c && microtime(true) <= $until_t) {
             usleep(100);
             goto TRY_READ;
         }
@@ -208,13 +202,15 @@ class SSH extends AbstractConsole
             $prompt = '';
         }
 
+        $pending = null;
         do {
             // time's up (loop can be exited at end or through continue!)
             if (time() > $until_t) {
                 throw new \Exception("Couldn't find the requested : '$prompt' within {$this->timeout} seconds");
             }
 
-            $c = $this->getc($timeout);
+            $c = $pending !== null ? $pending : $this->getc($timeout);
+            $pending = null;
             if ($c === false) {
                 if (empty($prompt) && !$this->detectPagination()) {
                     return $this;
@@ -237,7 +233,10 @@ class SSH extends AbstractConsole
             }
             // we've encountered the prompt. Break out of the loop
             if (!empty($prompt) && preg_match("/{$prompt}/m", trim($latestBytes))) {
-                return $this;
+                $pending = $this->readAfterPrompt();
+                if ($pending === null) {
+                    return $this;
+                }
             }
 
         } while ($c != $this->NULL || $c != $this->DC1);
@@ -249,7 +248,7 @@ class SSH extends AbstractConsole
         $latestBytes = $this->removeNotASCIISymbols(substr($this->buffer, -70));
         if ($this->helper->getPaginationDetect()) {
             if (preg_match($this->helper->getPaginationDetect(), $latestBytes)) {
-                if (!fwrite($this->session, "\n") < 0) {
+                if (fwrite($this->session, "\n") === false) {
                     throw new \Exception("Error writing to session");
                 }
                 $this->buffer = preg_replace($this->helper->getPaginationDetect(), "\n", $this->buffer);
@@ -285,7 +284,7 @@ class SSH extends AbstractConsole
         }
 
 
-        if (!fwrite($this->session, $buffer) < 0) {
+        if (fwrite($this->session, $buffer) === false) {
             throw new \Exception("Error writing to session");
         }
 

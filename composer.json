@@ -19,5 +19,18 @@
         "ext-ssh2": "*",
         "ext-mbstring": "*",
         "ext-sockets": "*"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^9.6"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Meklis\\Network\\Console\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "platform": {
+            "php": "7.4.33"
+        }
     }
 }
