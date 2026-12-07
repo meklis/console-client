@@ -4,7 +4,7 @@ namespace Meklis\Network\Console\Helpers;
 
 class Cdata extends DefaultHelper
 {
-    protected $prompt = '^[\w .-]{2,}(\(.*\))?[>#] ?\z';
+    protected $prompt = '^[\w .\\\\\/-]{2,}(\(.*\))?[>#] ?\z';
     protected $userPrompt = 'name:';
     protected $passwordPrompt = 'assword:';
     protected $afterLoginCommands = [];
