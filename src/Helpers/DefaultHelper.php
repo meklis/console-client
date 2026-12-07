@@ -22,7 +22,7 @@ class DefaultHelper implements HelperInterface
     protected $waitingResponseTimeout = null;
 
     // prompt match counts only if the device stays silent after it (banners like '#####')
-    protected $promptSilenceTimeout = 0.1;
+    protected $promptSilenceTimeout = 0.05;
 
     public function getPromptSilenceTimeout()
     {

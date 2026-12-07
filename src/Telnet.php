@@ -108,6 +108,7 @@ class Telnet extends AbstractConsole implements ConsoleInterface
      */
     public function login($username, $password)
     {
+        $incorrectCredentials = false;
         try {
             // username
             if (!empty($username)) {
@@ -121,9 +122,16 @@ class Telnet extends AbstractConsole implements ConsoleInterface
             $this->waitPrompt();
             $this->write(trim($password));
 
-            $this->setRegexPrompt($this->helper->getPrompt());
-            $this->waitPrompt();
-            if ($this->helper->isDoubleLoginPrompt()) {
+            $prompt = $this->helper->getPrompt();
+            $this->setRegexPrompt($prompt);
+            $loginPrompts = "{$this->helper->getUserPrompt()}|{$this->helper->getPasswordPrompt()}";
+            $this->waitPrompt("(?:{$prompt})|(?:{$loginPrompts})");
+            // device asks for credentials again instead of showing the prompt
+            $lines = preg_split('/[\r\n]+/', trim($this->removeNotASCIISymbols($this->buffer)));
+            $lastLine = trim(end($lines));
+            $incorrectCredentials = !preg_match("/{$prompt}/", $lastLine)
+                && preg_match("/(?:{$loginPrompts})\s*$/", $lastLine);
+            if (!$incorrectCredentials && $this->helper->isDoubleLoginPrompt()) {
                 try {
                     $this->waitPrompt('', 1);
                 } catch (\Exception $e) {
@@ -131,6 +139,9 @@ class Telnet extends AbstractConsole implements ConsoleInterface
             }
         } catch (\Exception $e) {
             throw new \Exception("Login failed. {$e->getMessage()}");
+        }
+        if ($incorrectCredentials) {
+            throw new \Exception("Login or password is incorrect");
         }
         $this->runAfterLoginCommands($password);
 

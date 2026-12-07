@@ -30,9 +30,9 @@ class PromptSilenceTest extends SocketTestCase
         return $s->attach($this->local);
     }
 
-    public function testDefaultSilenceIs100ms()
+    public function testDefaultSilenceIs50ms()
     {
-        $this->assertSame(0.1, (new DefaultHelper())->getPromptSilenceTimeout());
+        $this->assertSame(0.05, (new DefaultHelper())->getPromptSilenceTimeout());
     }
 
     public function testTelnetSkipsPromptLikeBanner()
@@ -58,8 +58,8 @@ class PromptSilenceTest extends SocketTestCase
         $elapsed = microtime(true) - $start;
         $this->assertSame('Version 1.2', $out);
         $this->assertSame("show ver\n", $this->readPeer());
-        $this->assertGreaterThanOrEqual(0.09, $elapsed);
-        $this->assertLessThan(0.5, $elapsed);
+        $this->assertGreaterThanOrEqual(0.045, $elapsed);
+        $this->assertLessThan(0.3, $elapsed);
     }
 
     public function testSshSkipsPromptLikeBanner()

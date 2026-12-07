@@ -37,6 +37,16 @@ class FakeSSH extends SSH
         return $this;
     }
 
+    public $authResult = true;
+
+    protected function authPassword($username, $password)
+    {
+        if ($this->authResult instanceof \Throwable) {
+            throw $this->authResult;
+        }
+        return $this->authResult;
+    }
+
     public function windowSize()
     {
         return $this->windowSize;

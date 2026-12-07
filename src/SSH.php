@@ -78,8 +78,16 @@ class SSH extends AbstractConsole
             $sizeType = null;
         }
 
-        if (!ssh2_auth_password($this->connection, $username, $password)) {
-            throw new \Exception("Error auth");
+        try {
+            $authorized = $this->authPassword($username, $password);
+        } catch (\ErrorException $e) {
+            if (strpos($e->getMessage(), 'Authentication failed') === false) {
+                throw $e;
+            }
+            $authorized = false;
+        }
+        if (!$authorized) {
+            throw new \Exception("Login or password is incorrect");
         }
         $this->session = ssh2_shell($this->connection, null, null, $wide, $high, $sizeType);
 
@@ -95,6 +103,11 @@ class SSH extends AbstractConsole
             throw new \Exception("Login failed. ({$e->getMessage()})");
         }
         return $this->runAfterLoginCommands($password);
+    }
+
+    protected function authPassword($username, $password)
+    {
+        return ssh2_auth_password($this->connection, $username, $password);
     }
 
     /**

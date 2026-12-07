@@ -82,4 +82,31 @@ class ConsoleFixesTest extends SocketTestCase
         $this->expectExceptionMessage('Error writing to socket');
         @$t->write('show ver');
     }
+
+    public function testSshRejectedPassword()
+    {
+        $s = new FakeSSH();
+        restore_error_handler();
+        $s->authResult = false;
+        $this->expectExceptionMessage('Login or password is incorrect');
+        $s->login('admin', 'bad');
+    }
+
+    public function testSshAuthenticationFailedWarning()
+    {
+        $s = new FakeSSH();
+        restore_error_handler();
+        $s->authResult = new \ErrorException('ssh2_auth_password(): Authentication failed for admin using password');
+        $this->expectExceptionMessage('Login or password is incorrect');
+        $s->login('admin', 'bad');
+    }
+
+    public function testSshOtherAuthErrorIsRethrown()
+    {
+        $s = new FakeSSH();
+        restore_error_handler();
+        $s->authResult = new \ErrorException('ssh2_auth_password(): Connection closed');
+        $this->expectExceptionMessage('Connection closed');
+        $s->login('admin', 'bad');
+    }
 }
