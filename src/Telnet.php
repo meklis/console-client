@@ -47,7 +47,7 @@ class Telnet extends AbstractConsole implements ConsoleInterface
             throw new \Exception("Cannot connect to $this->host on port $this->port");
         }
         // TCP_QUICKACK is Linux-only; without it the client just works slower
-        if (PHP_OS_FAMILY === 'Linux' && function_exists('socket_import_stream')) {
+        if (PHP_OS_FAMILY === 'Linux' && function_exists('socket_import_stream') && Env::bool('CONSOLE_CLIENT_TCP_QUICKACK', true)) {
             $this->tcpSocket = @socket_import_stream($this->socket) ?: null;
         }
         if ($sizes = $this->helper->getWindowSize()) {

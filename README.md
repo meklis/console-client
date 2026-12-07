@@ -34,6 +34,18 @@ $ssh->login("login", "password");
 echo $ssh->exec("show switch");
 ```
 
+## Environment variables
+
+Defaults can be set via environment. Explicit constructor arguments and setters take precedence.
+An invalid value throws `InvalidArgumentException`.
+
+| Variable | Default | Description |
+|---|---|---|
+| `CONSOLE_CLIENT_TIMEOUT` | `10` | Connection timeout, seconds |
+| `CONSOLE_CLIENT_STREAM_TIMEOUT` | `1.0` | Read timeout, seconds (float) |
+| `CONSOLE_CLIENT_PROMPT_SILENCE` | `0.01` | Silence after a prompt match before it is accepted, seconds; `0` disables the check |
+| `CONSOLE_CLIENT_TCP_QUICKACK` | `1` | Telnet TCP_QUICKACK on Linux (`0`/`off` to disable) |
+
 ## Supported vendors
 
 * Alcatel

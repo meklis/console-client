@@ -11,7 +11,7 @@ class SSH extends AbstractConsole
     protected $windowSize = null;
     protected $readAhead = '';
 
-    public function __construct($timeout = 10, $stream_timeout = 1.0)
+    public function __construct($timeout = null, $stream_timeout = null)
     {
         $this->enableCatchErrors();
         parent::__construct($timeout, $stream_timeout);

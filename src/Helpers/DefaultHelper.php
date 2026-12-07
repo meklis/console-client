@@ -2,6 +2,8 @@
 
 namespace Meklis\Network\Console\Helpers;
 
+use Meklis\Network\Console\Env;
+
 class DefaultHelper implements HelperInterface
 {
     protected $prompt = '[%>#$] ?\z';
@@ -22,12 +24,13 @@ class DefaultHelper implements HelperInterface
     protected $waitingResponseTimeout = null;
 
     // prompt match counts only if the device stays silent after it (banners like '#####')
-    protected $promptSilenceTimeout = 0.01;
+    // null: CONSOLE_CLIENT_PROMPT_SILENCE or 0.01
+    protected $promptSilenceTimeout = null;
 
 
     public function getPromptSilenceTimeout()
     {
-        return $this->promptSilenceTimeout;
+        return $this->promptSilenceTimeout ?? Env::float('CONSOLE_CLIENT_PROMPT_SILENCE', 0.01);
     }
 
     public function setPromptSilenceTimeout($promptSilenceTimeout): DefaultHelper

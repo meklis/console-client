@@ -42,14 +42,14 @@ abstract class AbstractConsole
      *
      * @param string $host Host name or IP addres
      * @param int $port TCP port number
-     * @param int $timeout Connection timeout in seconds
-     * @param float $stream_timeout Stream timeout in decimal seconds
+     * @param int|null $timeout Connection timeout in seconds, default CONSOLE_CLIENT_TIMEOUT or 10
+     * @param float|null $stream_timeout Stream timeout in decimal seconds, default CONSOLE_CLIENT_STREAM_TIMEOUT or 1.0
      * @throws \Exception
      */
-    public function __construct($timeout = 10, $stream_timeout = 1.0)
+    public function __construct($timeout = null, $stream_timeout = null)
     {
-        $this->timeout = $timeout;
-        $this->setStreamTimeout($stream_timeout);
+        $this->timeout = $timeout ?? Env::float('CONSOLE_CLIENT_TIMEOUT', 10);
+        $this->setStreamTimeout($stream_timeout ?? Env::float('CONSOLE_CLIENT_STREAM_TIMEOUT', 1.0));
 
         // set some telnet special characters
         $this->NULL = chr(0);

@@ -34,6 +34,11 @@ class FakeTelnet extends Telnet
         return $this->stream_timeout_sec;
     }
 
+    public function connectTimeout()
+    {
+        return $this->timeout;
+    }
+
     public function applyTimeout($stream, $timeout)
     {
         $this->applyStreamTimeout($stream, $timeout);
