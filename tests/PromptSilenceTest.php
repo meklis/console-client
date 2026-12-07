@@ -4,6 +4,7 @@ namespace Meklis\Network\Console\Tests;
 
 require_once __DIR__ . '/Fakes.php';
 
+use Meklis\Network\Console\Helpers\Bdcom;
 use Meklis\Network\Console\Helpers\DefaultHelper;
 
 class PromptSilenceTest extends SocketTestCase
@@ -41,6 +42,16 @@ class PromptSilenceTest extends SocketTestCase
         $buffer = $this->telnet()->waitPrompt('[>#]');
         $this->assertStringEndsWith('10_120_123_16>', $buffer);
         $this->assertStringContainsString('REGION 142', $buffer);
+    }
+
+    public function testTelnetAcceptsPromptFollowedByNegotiation()
+    {
+        // IAC WILL ECHO, IAC DO NAWS right after the prompt
+        fwrite($this->peer, "Username:" . chr(255) . chr(251) . chr(1) . chr(255) . chr(253) . chr(31));
+        $telnet = $this->telnet(new Bdcom());
+        $buffer = $telnet->waitPrompt('ame:');
+        $this->assertSame('Username:', $buffer);
+        $this->assertSame(chr(255) . chr(254) . chr(1) . chr(255) . chr(252) . chr(31), $this->readPeer());
     }
 
     public function testTelnetWithoutSilenceStopsOnBanner()

@@ -217,10 +217,9 @@ class Telnet extends AbstractConsole implements ConsoleInterface
             }
 
             // Interpreted As Command
-            if ($c == $this->IAC) {
-                if ($this->negotiateTelnetOptions()) {
-                    continue;
-                }
+            if ($c == $this->IAC && $this->negotiateTelnetOptions()) {
+                // recheck the prompt: negotiation right after it (Bdcom after 'Username:') fails the silence check
+                $c = '';
             }
 
             // append current char to global buffer
