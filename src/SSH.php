@@ -9,6 +9,7 @@ class SSH extends AbstractConsole
     protected $session = null;
     protected $connection = null;
     protected $windowSize = null;
+    protected $readAhead = '';
 
     public function __construct($timeout = 10, $stream_timeout = 1.0)
     {
@@ -174,6 +175,11 @@ class SSH extends AbstractConsole
      */
     protected function getc($timeoutSec = null)
     {
+        if ($this->readAhead !== '') {
+            $c = $this->readAhead;
+            $this->readAhead = '';
+            return $c;
+        }
         if($timeoutSec) {
             $ts = $timeoutSec;
         } else {
@@ -192,6 +198,16 @@ class SSH extends AbstractConsole
         return $c;
     }
 
+
+    protected function hasIncomingData($timeout)
+    {
+        // ssh2 channels are not select()able: keep the read chunk for the next getc()
+        if ($this->readAhead === '') {
+            $c = $this->getc($timeout);
+            $this->readAhead = ($c === false) ? '' : $c;
+        }
+        return $this->readAhead !== '';
+    }
 
     /**
      * @param $prompt
@@ -215,15 +231,13 @@ class SSH extends AbstractConsole
             $prompt = '';
         }
 
-        $pending = null;
         do {
             // time's up (loop can be exited at end or through continue!)
             if (time() > $until_t) {
                 throw new \Exception("Couldn't find the requested : '$prompt' within {$this->timeout} seconds");
             }
 
-            $c = $pending !== null ? $pending : $this->getc($timeout);
-            $pending = null;
+            $c = $this->getc($timeout);
             if ($c === false) {
                 if (empty($prompt) && !$this->detectPagination()) {
                     return $this;
@@ -245,11 +259,8 @@ class SSH extends AbstractConsole
                 continue;
             }
             // we've encountered the prompt. Break out of the loop
-            if (!empty($prompt) && preg_match("/{$prompt}/m", trim($latestBytes))) {
-                $pending = $this->readAfterPrompt();
-                if ($pending === null) {
-                    return $this;
-                }
+            if (!empty($prompt) && preg_match("/{$prompt}/m", trim($latestBytes)) && $this->isSilentAfterPrompt()) {
+                return $this;
             }
 
         } while ($c != $this->NULL || $c != $this->DC1);

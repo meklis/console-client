@@ -4,7 +4,7 @@ namespace Meklis\Network\Console\Helpers;
 
 class Bdcom extends DefaultHelper
 {
-    protected $prompt = '[>#]';
+    protected $prompt = '[>#] ?\z';
     protected $userPrompt = 'name:';
     protected $passwordPrompt = 'assword:';
     protected $afterLoginCommands = [

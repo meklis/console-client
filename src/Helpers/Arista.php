@@ -6,7 +6,7 @@ class Arista extends DefaultHelper
 {
     //protected $userPrompt = 'Username:';
     //protected $passwordPrompt = 'Password:';
-    protected $prompt = '^[A-Za-z0-9_-]{1,}[>#]';
+    protected $prompt = '^[A-Za-z0-9_-]{1,}[>#] ?\z';
     protected $afterLoginCommands = [
         'terminal length 0',
         'terminal width 1024',

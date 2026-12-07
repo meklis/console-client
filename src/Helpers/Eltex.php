@@ -4,7 +4,7 @@ namespace Meklis\Network\Console\Helpers;
 
 class Eltex extends DefaultHelper
 {
-    protected $prompt = '[#]$';
+    protected $prompt = '[#] ?\z';
 	protected $eol = "\n";
     protected $userPrompt = '(Name:|login:)\s*';
     protected $passwordPrompt = 'Password:\s*';

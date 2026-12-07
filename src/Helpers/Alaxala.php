@@ -4,7 +4,7 @@ namespace Meklis\Network\Console\Helpers;
 
 class Alaxala extends DefaultHelper
 {
-    protected $prompt = '[>#]';
+    protected $prompt = '[>#] ?\z';
     protected $userPrompt = 'login:';
     protected $passwordPrompt = 'Password:';
     protected $afterLoginCommands = [];

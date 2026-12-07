@@ -6,7 +6,7 @@ class DCN extends DefaultHelper
 {
     protected $userPrompt = 'ogin:';
     protected $passwordPrompt = 'Password:';
-    protected $prompt = '^[A-Za-z0-9_-]{1,}[>#]';
+    protected $prompt = '^[A-Za-z0-9_-]{1,}[>#] ?\z';
     protected $afterLoginCommands = [
         'terminal length 0',
     ];

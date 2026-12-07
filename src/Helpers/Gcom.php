@@ -4,7 +4,7 @@ namespace Meklis\Network\Console\Helpers;
 
 class Gcom extends DefaultHelper
 {
-    protected $prompt = '[>#]';
+    protected $prompt = '[>#] ?\z';
     protected $userPrompt = 'Username\(.*?\):';
     protected $passwordPrompt = 'Password\(.*?\):';
     protected $afterLoginCommands = [

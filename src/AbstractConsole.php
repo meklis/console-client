@@ -364,19 +364,18 @@ abstract class AbstractConsole
     }
 
     /**
-     * Data that arrived right after a prompt match, or null if the device stayed silent
-     *
-     * @return string|null
+     * Prompt match counts only if no more data arrives within promptSilenceTimeout
      */
-    protected function readAfterPrompt()
+    protected function isSilentAfterPrompt()
     {
         $silence = $this->helper->getPromptSilenceTimeout();
-        if (!$silence) {
-            return null;
-        }
-        $c = $this->getc($silence);
-        return ($c === false || $c === '') ? null : $c;
+        return !$silence || !$this->hasIncomingData($silence);
     }
+
+    /**
+     * Checks for incoming data without losing it for the next getc()
+     */
+    abstract protected function hasIncomingData($timeout);
 
     abstract protected function getc($timeoutSec = null);
 

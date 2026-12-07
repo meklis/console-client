@@ -4,7 +4,7 @@ namespace Meklis\Network\Console\Helpers;
 
 class Cisco extends DefaultHelper
 {
-    protected $prompt = '[>#]';
+    protected $prompt = '[>#] ?\z';
     protected $userPrompt = '(sername|ogin):';
     protected $passwordPrompt = 'Password:';
     protected $afterLoginCommands = [

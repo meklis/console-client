@@ -4,7 +4,7 @@ namespace Meklis\Network\Console\Helpers;
 
 class Vsolution extends DefaultHelper
 {
-    protected $prompt = '[>#]';
+    protected $prompt = '[>#] ?\z';
     protected $userPrompt = 'Login:';
     protected $passwordPrompt = 'Password:';
     protected $afterLoginCommands = [

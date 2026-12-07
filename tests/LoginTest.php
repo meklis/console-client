@@ -8,6 +8,8 @@ use Meklis\Network\Console\Helpers\HuaweiMA;
 use Meklis\Network\Console\Telnet;
 use PHPUnit\Framework\TestCase;
 
+require_once __DIR__ . '/Fakes.php';
+
 class LoginTest extends TestCase
 {
     private $process;
@@ -31,7 +33,7 @@ class LoginTest extends TestCase
 
     private function telnet($helper, int $port): Telnet
     {
-        $t = new Telnet(5, 2);
+        $t = new FakeTelnet(5, 2);
         $t->setDeviceHelper($helper);
         return $t->connect('127.0.0.1', $port);
     }
@@ -41,6 +43,20 @@ class LoginTest extends TestCase
         $port = $this->device('UserName:', 'PassWord:', 'Fail!', 'SW#');
         $t = $this->telnet(new DefaultHelper(), $port)->login('admin', 'good');
         $this->assertSame('result', $t->exec('show ver'));
+    }
+
+    /**
+     * @requires OS Linux
+     * @requires extension sockets
+     */
+    public function testQuickAckIsEnabledOnTcpConnection()
+    {
+        $port = $this->device('UserName:', 'PassWord:', 'Fail!', 'SW#');
+        $t = $this->telnet(new DefaultHelper(), $port);
+        $this->assertNotNull($t->tcpSocket());
+        $t->login('admin', 'good');
+        $this->assertSame('result', $t->exec('show ver'));
+        $this->assertNotNull($t->tcpSocket());
     }
 
     public function testDlinkWrongPassword()

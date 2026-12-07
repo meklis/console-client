@@ -4,7 +4,7 @@ namespace Meklis\Network\Console\Helpers;
 
 class Edgecore extends DefaultHelper
 {
-    protected $prompt = '^.*[$|#]';
+    protected $prompt = '^.*[$|#] ?\z';
     protected $userPrompt = 'ame:';
     protected $passwordPrompt = 'ord:';
     protected $afterLoginCommands = [

@@ -4,7 +4,7 @@ namespace Meklis\Network\Console\Helpers;
 
 class Stels extends DefaultHelper
 {
-    protected $prompt = '([A-z_0-9]{1,30})(\(.*\))?[>#]';
+    protected $prompt = '([A-z_0-9]{1,30})(\(.*\))?[>#] ?\z';
     protected $userPrompt = 'Username:';
     protected $passwordPrompt = 'Password:';
     protected $afterLoginCommands = [];

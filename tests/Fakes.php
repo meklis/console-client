@@ -13,6 +13,17 @@ class FakeTelnet extends Telnet
         return $this;
     }
 
+    public function setTcpSocket($s)
+    {
+        $this->tcpSocket = $s;
+        return $this;
+    }
+
+    public function tcpSocket()
+    {
+        return $this->tcpSocket;
+    }
+
     public function clean($s)
     {
         return $this->removeNotASCIISymbols($s);

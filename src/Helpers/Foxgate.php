@@ -4,7 +4,7 @@ namespace Meklis\Network\Console\Helpers;
 
 class Foxgate extends DefaultHelper
 {
-    protected $prompt = '[>#]';
+    protected $prompt = '[>#] ?\z';
 	protected $eol = "\r\n";
     protected $userPrompt = ':';
     protected $passwordPrompt = ':';

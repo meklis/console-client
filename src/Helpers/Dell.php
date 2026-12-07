@@ -4,7 +4,7 @@ namespace Meklis\Network\Console\Helpers;
 
 class Dell extends DefaultHelper
 {
-    protected $prompt = '[>#]';
+    protected $prompt = '[>#] ?\z';
     protected $userPrompt = '.*(ame|ogin):';
     protected $passwordPrompt = 'ord:';
     protected $afterLoginCommands = [

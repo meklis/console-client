@@ -4,7 +4,7 @@ namespace Meklis\Network\Console\Helpers;
 
 class DefaultHelper implements HelperInterface
 {
-    protected $prompt = '[%>#$]';
+    protected $prompt = '[%>#$] ?\z';
     protected $userPrompt = 'ame:';
     protected $passwordPrompt = 'ord:';
     protected $stripPrompt = true;
@@ -22,7 +22,8 @@ class DefaultHelper implements HelperInterface
     protected $waitingResponseTimeout = null;
 
     // prompt match counts only if the device stays silent after it (banners like '#####')
-    protected $promptSilenceTimeout = 0.05;
+    protected $promptSilenceTimeout = 0.01;
+
 
     public function getPromptSilenceTimeout()
     {

@@ -30,9 +30,9 @@ class PromptSilenceTest extends SocketTestCase
         return $s->attach($this->local);
     }
 
-    public function testDefaultSilenceIs50ms()
+    public function testDefaultSilenceIs10ms()
     {
-        $this->assertSame(0.05, (new DefaultHelper())->getPromptSilenceTimeout());
+        $this->assertSame(0.01, (new DefaultHelper())->getPromptSilenceTimeout());
     }
 
     public function testTelnetSkipsPromptLikeBanner()
@@ -58,8 +58,29 @@ class PromptSilenceTest extends SocketTestCase
         $elapsed = microtime(true) - $start;
         $this->assertSame('Version 1.2', $out);
         $this->assertSame("show ver\n", $this->readPeer());
-        $this->assertGreaterThanOrEqual(0.045, $elapsed);
+        $this->assertGreaterThanOrEqual(0.009, $elapsed);
         $this->assertLessThan(0.3, $elapsed);
+    }
+
+    public function testCdataPaginationIsContinued()
+    {
+        fwrite($this->peer, "show onu\nonu 1\n--More ( Press 'Q' to quit )--onu 2\nOLT(config)#");
+        $out = $this->telnet(new \Meklis\Network\Console\Helpers\Cdata())->exec('show onu');
+        $this->assertStringContainsString('onu 1', $out);
+        $this->assertStringContainsString('onu 2', $out);
+        $this->assertSame("show onu\n\n", $this->readPeer());
+    }
+
+    /**
+     * @requires extension sockets
+     */
+    public function testFailedQuickAckFallsBackToPlainReads()
+    {
+        fwrite($this->peer, self::BANNER);
+        $t = $this->telnet();
+        $t->setTcpSocket(socket_import_stream($this->local));
+        $this->assertStringEndsWith('10_120_123_16>', $t->waitPrompt('[>#] ?\z'));
+        $this->assertNull($t->tcpSocket());
     }
 
     public function testSshSkipsPromptLikeBanner()
@@ -68,6 +89,14 @@ class PromptSilenceTest extends SocketTestCase
         $buffer = $this->ssh()->waitPrompt('[>#]');
         $this->assertStringEndsWith('10_120_123_16>', $buffer);
         $this->assertStringContainsString('Kravcova', $buffer);
+    }
+
+    public function testSshKeepsChunkReadWhileCheckingSilence()
+    {
+        $banner = str_repeat("#####\n", 200) . "SW>";
+        fwrite($this->peer, $banner);
+        $buffer = $this->ssh()->waitPrompt('[>#]');
+        $this->assertSame($banner, $buffer);
     }
 
     public function testSshExecReturnsOutput()

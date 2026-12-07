@@ -4,7 +4,7 @@ namespace Meklis\Network\Console\Helpers;
 
 class Dlink extends DefaultHelper
 {
-    protected $prompt = '[>#]';
+    protected $prompt = '[>#] ?\z';
     protected $userPrompt = '.*(ame|login):';
     protected $passwordPrompt = 'ord:';
     protected $afterLoginCommands = [

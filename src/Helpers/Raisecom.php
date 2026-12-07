@@ -6,7 +6,7 @@ class Raisecom extends DefaultHelper
 {
     protected $userPrompt = 'Login:';
     protected $passwordPrompt = 'Password:';
-    protected $prompt = '#$';
+    protected $prompt = '# ?\z';
     protected $afterLoginCommands = [
     ];
     protected $beforeLogoutCommands = [];

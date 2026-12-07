@@ -15,6 +15,7 @@ use Meklis\Network\Console\Helpers\HelperInterface;
 class Telnet extends AbstractConsole implements ConsoleInterface
 {
     protected $socket = null;
+    protected $tcpSocket = null;
 
     public function connect($host, $port = 23, ?HelperInterface $helper = null)
     {
@@ -45,6 +46,10 @@ class Telnet extends AbstractConsole implements ConsoleInterface
         if (!$this->socket) {
             throw new \Exception("Cannot connect to $this->host on port $this->port");
         }
+        // TCP_QUICKACK is Linux-only; without it the client just works slower
+        if (PHP_OS_FAMILY === 'Linux' && function_exists('socket_import_stream')) {
+            $this->tcpSocket = @socket_import_stream($this->socket) ?: null;
+        }
         if ($sizes = $this->helper->getWindowSize()) {
             $this->setWindowSize($sizes[0], $sizes[1]);
         }
@@ -66,6 +71,7 @@ class Telnet extends AbstractConsole implements ConsoleInterface
                 throw new \Exception("Error while closing telnet socket");
             }
             $this->socket = null;
+            $this->tcpSocket = null;
         }
         return $this;
     }
@@ -159,6 +165,7 @@ class Telnet extends AbstractConsole implements ConsoleInterface
             $timeoutSec = $this->stream_timeout_sec;
         }
         $this->applyStreamTimeout($this->socket, $timeoutSec);
+        $this->enableQuickAck();
         $c = fgetc($this->socket);
         try {
             $this->global_buffer->fwrite($c);
@@ -182,15 +189,13 @@ class Telnet extends AbstractConsole implements ConsoleInterface
         $this->clearBuffer();
         $until_t = time() + $this->timeout;
         $eofDetected = 0;
-        $pending = null;
         do {
             // time's up (loop can be exited at end or through continue!)
             if (time() > $until_t) {
                 throw new \Exception("Couldn't find the requested : '$prompt' within {$this->timeout} seconds");
             }
 
-            $c = $pending !== null ? $pending : $this->getc($timeoutSec);
-            $pending = null;
+            $c = $this->getc($timeoutSec);
             if ($c === false) {
                 if (empty($prompt)) {
                     return $this;
@@ -232,14 +237,38 @@ class Telnet extends AbstractConsole implements ConsoleInterface
             }
 
             // we've encountered the prompt. Break out of the loop
-            if (!empty($prompt) && preg_match("/{$prompt}/m", trim($latestBytes))) {
-                $pending = $this->readAfterPrompt();
-                if ($pending === null) {
-                    return $this;
-                }
+            if (!empty($prompt) && preg_match("/{$prompt}/m", trim($latestBytes)) && $this->isSilentAfterPrompt()) {
+                return $this;
             }
 
         } while ($c != $this->NULL || $c != $this->DC1);
+    }
+
+    /**
+     * Devices that wait for the ACK of the echo before sending the prompt
+     * otherwise stall on Linux delayed ACK (~40ms per command)
+     */
+    protected function enableQuickAck()
+    {
+        // the flag is reset by the kernel, so set it before every read that reaches the socket
+        if ($this->tcpSocket === null || stream_get_meta_data($this->socket)['unread_bytes'] > 0) {
+            return;
+        }
+        if (!@socket_set_option($this->tcpSocket, 6, 12, 1)) { // SOL_TCP, TCP_QUICKACK
+            $this->tcpSocket = null;
+        }
+    }
+
+    protected function hasIncomingData($timeout)
+    {
+        // fgetc() reads from PHP's stream buffer, which select() does not see
+        if (stream_get_meta_data($this->socket)['unread_bytes'] > 0) {
+            return true;
+        }
+        $read = [$this->socket];
+        $write = $except = null;
+        $sec = (int)floor($timeout);
+        return stream_select($read, $write, $except, $sec, (int)round(($timeout - $sec) * 1000000)) > 0;
     }
 
     /**
